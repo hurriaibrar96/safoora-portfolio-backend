@@ -1,0 +1,68 @@
+# Portfolio Contact Form — Backend (FastAPI)
+
+This is a small backend that powers the "Send a Message" form on your
+portfolio. When someone submits the form, this server:
+
+1. Saves the message to `messages_log.txt` (so nothing is ever lost).
+2. Emails it to you, if email is configured.
+
+## 1. Install dependencies
+
+Open a terminal inside this `backend` folder and run:
+
+```
+pip install -r requirements.txt
+```
+
+## 2. Configure your email (optional but recommended)
+
+1. Copy `.env.example` to a new file named `.env` in this same folder.
+2. Fill in your Gmail address and an **App Password** (not your normal
+   Gmail password — Google blocks that for security).
+   - Turn on 2-Step Verification: https://myaccount.google.com/security
+   - Create an App Password: https://myaccount.google.com/apppasswords
+   - Paste the 16-character password into `.env`
+
+If you skip this step, the server still works — messages are simply
+saved to `messages_log.txt` instead of emailed.
+
+## 3. Run the server
+
+```
+uvicorn main:app --reload
+```
+
+You should see something like:
+
+```
+Uvicorn running on http://127.0.0.1:8000
+```
+
+Leave this terminal window open while you use the contact form — it
+needs to be running in the background.
+
+## 4. Connect the frontend
+
+The portfolio's `index.html` is already set up to send form data to:
+
+```
+http://127.0.0.1:8000/contact
+```
+
+Just open `index.html` in your browser (with the server running) and
+try submitting the form — you'll see a "Message sent successfully!"
+confirmation, and (if configured) an email will land in your inbox.
+
+## 5. Deploying so it works online (not just on your computer)
+
+Right now this only works while your own computer is running the
+server. To make the contact form work on a live, published website,
+you'd deploy this backend to a free host such as:
+
+- Render (render.com)
+- Railway (railway.app)
+- Fly.io (fly.io)
+
+After deploying, update the URL inside `index.html`'s `<script>` tag
+from `http://127.0.0.1:8000/contact` to your deployed URL, e.g.
+`https://your-app-name.onrender.com/contact`.
