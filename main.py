@@ -2,7 +2,7 @@
 Portfolio Contact Form — FastAPI Backend
 ------------------------------------------
 Receives submissions from the "Send a Message" form on the portfolio site,
-validates them, and emails them to you via SMTP (Gmail by default).
+validates them, and emails them to you via Resend's API.
 
 Run locally:
     pip install -r requirements.txt
@@ -12,9 +12,7 @@ The server will start at: http://127.0.0.1:8000
 """
 
 import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import requests
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
@@ -41,11 +39,9 @@ app.add_middleware(
 # ------------------------------------------------------------------
 # Email configuration — set these in a .env file (see .env.example)
 # ------------------------------------------------------------------
-EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")        # the account that SENDS the email
-EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")      # Gmail App Password (not your normal password)
-RECEIVER_EMAIL = os.getenv("RECEIVER_EMAIL", EMAIL_ADDRESS)  # where messages land (defaults to same inbox)
-SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+RESEND_API_KEY = os.getenv("re_S1kJZPQ8_8vDJtRd7W68cH8vFZJJxhN5x")
+RECEIVER_EMAIL = os.getenv("hurriaibrar96@gmail.com")
+FROM_EMAIL = "onboarding@resend.dev"  # Resend's default sender until you verify your own domain
 
 # Fallback log file — every submission is also appended here,
 # so nothing is lost even if email sending fails or isn't configured yet.
@@ -70,29 +66,30 @@ def save_to_log(data: ContactForm) -> None:
 
 
 def send_email(data: ContactForm) -> None:
-    if not EMAIL_ADDRESS or not EMAIL_PASSWORD:
+    if not RESEND_API_KEY or not RECEIVER_EMAIL:
         # Email isn't configured yet — silently skip sending.
         # The message is still safely stored in messages_log.txt.
         return
 
-    msg = MIMEMultipart()
-    msg["From"] = EMAIL_ADDRESS
-    msg["To"] = RECEIVER_EMAIL
-    msg["Subject"] = f"Portfolio Contact: {data.subject}"
-
-    body = (
-        f"You received a new message from your portfolio contact form.\n\n"
-        f"Name: {data.name}\n"
-        f"Email: {data.email}\n"
-        f"Subject: {data.subject}\n\n"
-        f"Message:\n{data.message}\n"
+    response = requests.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
+        json={
+            "from": FROM_EMAIL,
+            "to": [RECEIVER_EMAIL],
+            "subject": f"Portfolio Contact: {data.subject}",
+            "text": (
+                f"You received a new message from your portfolio contact form.\n\n"
+                f"Name: {data.name}\n"
+                f"Email: {data.email}\n"
+                f"Subject: {data.subject}\n\n"
+                f"Message:\n{data.message}\n"
+            ),
+        },
     )
-    msg.attach(MIMEText(body, "plain"))
 
-    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
-        server.starttls()
-        server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-        server.send_message(msg)
+    if response.status_code >= 400:
+        raise Exception(f"Resend API error: {response.status_code} - {response.text}")
 
 
 @app.get("/")
